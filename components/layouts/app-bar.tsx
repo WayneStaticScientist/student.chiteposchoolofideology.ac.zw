@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bell, Menu, User } from "lucide-react";
+import { Menu, User } from "lucide-react";
 
 import CourseToolbarSearch from "@/components/layouts/course-toolbar-search";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import { getStudentDashboard } from "@/services/api";
 
 interface UserInfo {
@@ -52,13 +53,7 @@ export default function AppBar({
       <div className="flex items-center gap-4 md:gap-6">
         <CourseToolbarSearch />
 
-        <button
-          type="button"
-          className="relative p-2 text-slate-400 transition-colors hover:text-primary"
-        >
-          <Bell size={22} />
-          <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-secondary" />
-        </button>
+        <NotificationBell />
 
         <div className="hidden h-8 w-px bg-slate-200 md:block" />
 

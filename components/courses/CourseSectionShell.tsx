@@ -6,7 +6,9 @@ import {
   ArrowLeft,
   BookOpen,
   BrainCircuit,
+  ClipboardList,
   Download,
+  Megaphone,
   PlayCircle,
   Radio,
 } from "lucide-react";
@@ -40,6 +42,18 @@ const tabs = [
     icon: BrainCircuit,
     href: (id: string) => `/courses/${id}/quizzes`,
   },
+  {
+    slug: "assignments",
+    label: "Assignments",
+    icon: ClipboardList,
+    href: (id: string) => `/courses/${id}/assignments`,
+  },
+  {
+    slug: "announcements",
+    label: "Announcements",
+    icon: Megaphone,
+    href: (id: string) => `/courses/${id}/announcements`,
+  },
 ] as const;
 
 function activeTabFromPath(pathname: string, courseId: string) {
@@ -47,6 +61,8 @@ function activeTabFromPath(pathname: string, courseId: string) {
   if (pathname === `${base}/notes`) return "notes";
   if (pathname === `${base}/tutorials`) return "tutorials";
   if (pathname === `${base}/quizzes`) return "quizzes";
+  if (pathname === `${base}/assignments`) return "assignments";
+  if (pathname === `${base}/announcements`) return "announcements";
   if (pathname === `${base}/live` || pathname.startsWith(`${base}/live/`)) {
     return "live";
   }

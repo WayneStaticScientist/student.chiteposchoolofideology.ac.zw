@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import AppBar from "@/components/layouts/app-bar";
 import SideBar from "@/components/layouts/side-bar";
+import PushPermissionBanner from "@/components/notifications/PushPermissionBanner";
 
 export default function RootLayout({
   children,
@@ -44,7 +45,10 @@ export default function RootLayout({
       )}
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {!isImmersive && (
-          <AppBar setIsMobileSidebarOpen={setIsMobileSidebarOpen} />
+          <>
+            <AppBar setIsMobileSidebarOpen={setIsMobileSidebarOpen} />
+            <PushPermissionBanner />
+          </>
         )}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {children}

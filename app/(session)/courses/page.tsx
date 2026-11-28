@@ -87,6 +87,14 @@ function CourseCard({ course }: { course: StudentCourse }) {
               style={{ width: `${course.progress}%` }}
             />
           </div>
+          {course.materialStats && course.materialStats.total > 0 && (
+            <p className="mt-2 text-xs text-slate-500">
+              Materials: {course.materialStats.read}/{course.materialStats.total} read
+              {course.materialStats.timeSpentSeconds > 0
+                ? ` · ${Math.max(1, Math.round(course.materialStats.timeSpentSeconds / 60))}m spent`
+                : ""}
+            </p>
+          )}
         </div>
 
         <div className="mt-auto grid grid-cols-3 gap-2">

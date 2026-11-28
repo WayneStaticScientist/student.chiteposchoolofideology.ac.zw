@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -12,8 +12,9 @@ import type { CourseTopicItem } from "@/components/courses/CourseTopicsOverview"
 import MediaViewerModal from "@/components/courses/MediaViewerModal";
 import {
   fetchCourseBundle,
-  type CourseMedia,
+  updateMediaProgressInTopics,
   type CourseSummary,
+  type MaterialProgress,
 } from "@/lib/course-content";
 
 export default function CourseTopicPage() {
@@ -21,7 +22,7 @@ export default function CourseTopicPage() {
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [topics, setTopics] = useState<CourseTopicItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeMedia, setActiveMedia] = useState<CourseMedia | null>(null);
+  const [activeMediaId, setActiveMediaId] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -39,8 +40,19 @@ export default function CourseTopicPage() {
     load();
   }, [courseId]);
 
+  const handleProgressUpdate = useCallback(
+    (mediaId: string, progress: MaterialProgress) => {
+      setTopics((prev) => updateMediaProgressInTopics(prev, mediaId, progress));
+    },
+    [],
+  );
+
   const topicIndex = topics.findIndex((t) => t._id === topicId);
   const topic = topicIndex >= 0 ? topics[topicIndex] : null;
+  const activeMedia = useMemo(
+    () => (topic?.media || []).find((m) => m._id === activeMediaId) ?? null,
+    [topic, activeMediaId],
+  );
 
   if (loading) {
     return (
@@ -82,12 +94,17 @@ export default function CourseTopicPage() {
           courseId={courseId}
           topic={topic}
           topicIndex={topicIndex}
-          onOpenMedia={setActiveMedia}
+          onOpenMedia={(media) => setActiveMediaId(media._id)}
+          onProgressUpdate={handleProgressUpdate}
         />
       </CourseSectionShell>
 
       {activeMedia && (
-        <MediaViewerModal media={activeMedia} onClose={() => setActiveMedia(null)} />
+        <MediaViewerModal
+          media={activeMedia}
+          onClose={() => setActiveMediaId(null)}
+          onProgressUpdate={handleProgressUpdate}
+        />
       )}
     </div>
   );

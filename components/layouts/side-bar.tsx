@@ -1,5 +1,6 @@
 "use client";
 import {
+  Bell,
   BookOpen,
   Calendar,
   ChevronLeft,
@@ -8,6 +9,7 @@ import {
   GraduationCap,
   Home,
   LogOut,
+  MessageSquare,
   Settings,
   X,
   type LucideIcon,
@@ -126,6 +128,8 @@ export default function SideBar({
     { icon: GraduationCap, label: "Grades", path: "/grades" },
     { icon: Calendar, label: "Schedules", path: "/schedules" },
     { icon: FileText, label: "Bursary", path: "/bursary" },
+    { icon: MessageSquare, label: "Messages", path: "/messages" },
+    { icon: Bell, label: "Notifications", path: "/notifications" },
   ];
 
   const handleLogout = async () => {

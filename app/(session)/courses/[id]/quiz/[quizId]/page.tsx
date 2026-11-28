@@ -38,6 +38,8 @@ export default function StudentQuizPage() {
   const [quiz, setQuiz] = useState<{
     title: string;
     durationMinutes: number;
+    shuffleQuestions?: boolean;
+    shuffleOptions?: boolean;
     questions: QuizQuestion[];
   } | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
@@ -278,6 +280,9 @@ export default function StudentQuizPage() {
             <li>• Copy, paste, and right-click are disabled during the quiz.</li>
             <li>• Question content is hidden when the window loses focus.</li>
             <li>• Use a stable connection — network stats appear during the quiz.</li>
+            {(quiz?.shuffleQuestions || quiz?.shuffleOptions) && (
+              <li>• Question and answer order is randomized for your attempt.</li>
+            )}
           </ul>
           <button
             type="button"

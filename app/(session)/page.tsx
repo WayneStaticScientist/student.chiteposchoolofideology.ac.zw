@@ -40,6 +40,8 @@ interface DashboardData {
     type: string;
   }[];
   deadlines: {
+    _id?: string;
+    courseId?: string;
     title: string;
     dueDate: string;
     progress: number;
@@ -322,12 +324,21 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 data.deadlines.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-100 bg-slate-50/80 p-4"
+                  <Link
+                    key={item._id ?? idx}
+                    href={
+                      item.courseId
+                        ? `/courses/${item.courseId}/assignments`
+                        : "/courses"
+                    }
+                    className="block rounded-xl border border-slate-100 bg-slate-50/80 p-4 transition-colors hover:border-primary/30"
                   >
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      {item.dueDate}
+                      {new Date(item.dueDate).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
                     </p>
                     <h4 className="mt-1 font-semibold text-slate-800">
                       {item.title}
@@ -338,7 +349,7 @@ export default function DashboardPage() {
                         style={{ width: `${item.progress}%` }}
                       />
                     </div>
-                  </div>
+                  </Link>
                 ))
               )}
             </div>

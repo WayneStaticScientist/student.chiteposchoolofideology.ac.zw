@@ -122,6 +122,12 @@ export type StudentCourse = {
   theme: string;
   updates: { notes: number; tutorials: number; quizzes: number };
   counts: { notes: number; tutorials: number; quizzes: number };
+  materialStats?: {
+    total: number;
+    read: number;
+    downloaded: number;
+    timeSpentSeconds: number;
+  };
 };
 
 export type PendingQuiz = {
@@ -235,6 +241,130 @@ export const getMyAttendanceHeatmap = async (params?: {
   to?: string;
 }) => {
   const response = await api.get("/attendance/me/heatmap", { params });
+  return response.data;
+};
+
+export const trackMaterialDownload = async (mediaId: string) => {
+  const response = await api.post(`/topics/media/${mediaId}/download`);
+  return response.data;
+};
+
+export const sendMaterialHeartbeat = async (
+  mediaId: string,
+  payload: { seconds?: number; progressPercent?: number },
+) => {
+  const response = await api.post(`/topics/media/${mediaId}/heartbeat`, payload);
+  return response.data;
+};
+
+export const toggleMaterialCompleted = async (
+  mediaId: string,
+  completed: boolean,
+) => {
+  const response = await api.post(`/topics/media/${mediaId}/complete`, {
+    completed,
+  });
+  return response.data;
+};
+
+export const getStudentCourseAssignments = async (courseId: string) => {
+  const response = await api.get(`/courses/${courseId}/assignments`);
+  return response.data;
+};
+
+export const submitCourseAssignment = async (
+  assignmentId: string,
+  data: { textResponse?: string; file?: File | null },
+) => {
+  if (data.file) {
+    const form = new FormData();
+    if (data.textResponse?.trim()) {
+      form.append("textResponse", data.textResponse.trim());
+    }
+    form.append("file", data.file);
+    const response = await api.post(`/courses/assignments/${assignmentId}/submit`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  }
+  const response = await api.post(`/courses/assignments/${assignmentId}/submit`, {
+    textResponse: data.textResponse?.trim() ?? "",
+  });
+  return response.data;
+};
+
+export const getStudentCourseAnnouncements = async (courseId: string) => {
+  const response = await api.get(`/courses/${courseId}/announcements`);
+  return response.data;
+};
+
+export const getAuthMe = async () => {
+  const response = await api.get("/auth/me");
+  return response.data;
+};
+
+export const registerFcmToken = async (token: string) => {
+  const response = await api.post("/notifications/fcm-token", {
+    token,
+    portal: "student",
+  });
+  return response.data;
+};
+
+export const getMyNotifications = async (params?: {
+  page?: number;
+  limit?: number;
+  unreadOnly?: boolean;
+  category?: string;
+}) => {
+  const response = await api.get("/notifications", { params });
+  return response.data;
+};
+
+export const getNotificationDetail = async (id: string) => {
+  const response = await api.get(`/notifications/${id}`);
+  return response.data;
+};
+
+export const markNotificationRead = async (id: string) => {
+  const response = await api.patch(`/notifications/${id}/read`);
+  return response.data;
+};
+
+export const markAllNotificationsRead = async () => {
+  const response = await api.patch("/notifications/read-all");
+  return response.data;
+};
+
+export const getChatContacts = async () => {
+  const response = await api.get("/chat/contacts");
+  return response.data;
+};
+
+export const getMyChatRooms = async () => {
+  const response = await api.get("/chat/rooms");
+  return response.data;
+};
+
+export const createChatRoom = async (data: {
+  name?: string;
+  description?: string;
+  type: "course" | "group" | "direct";
+  courseId?: string;
+  participantIds?: string[];
+  isCourseWide?: boolean;
+}) => {
+  const response = await api.post("/chat/rooms", data);
+  return response.data;
+};
+
+export const getRoomMessages = async (roomId: string) => {
+  const response = await api.get(`/chat/rooms/${roomId}/messages`);
+  return response.data;
+};
+
+export const sendRoomMessage = async (roomId: string, content: string) => {
+  const response = await api.post(`/chat/rooms/${roomId}/messages`, { content });
   return response.data;
 };
 

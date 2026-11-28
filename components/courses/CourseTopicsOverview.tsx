@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Clock, FileText } from "lucide-react";
 
-import type { CourseMedia } from "@/lib/course-content";
+import {
+  formatDurationCompact,
+  type CourseMedia,
+} from "@/lib/course-content";
 
 interface Quiz {
   _id: string;
@@ -57,6 +60,26 @@ export default function CourseTopicsOverview({
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
                 {topic.description}
               </p>
+            )}
+            {(topic.media?.length ?? 0) > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <FileText size={13} className="text-primary" />
+                  {topic.media.filter((m) => m.progress?.hasRead || m.progress?.completed).length}
+                  /{topic.media.length} materials read
+                </span>
+                {topic.media.some((m) => (m.progress?.timeSpentSeconds ?? 0) > 0) && (
+                  <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                    <Clock size={13} className="text-slate-400" />
+                    {formatDurationCompact(
+                      topic.media.reduce(
+                        (sum, m) => sum + (m.progress?.timeSpentSeconds ?? 0),
+                        0,
+                      ),
+                    )}
+                  </span>
+                )}
+              </div>
             )}
           </div>
           <ChevronRight

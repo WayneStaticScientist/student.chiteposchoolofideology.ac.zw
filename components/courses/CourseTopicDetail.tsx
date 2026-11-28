@@ -3,15 +3,23 @@
 import Link from "next/link";
 import {
   BrainCircuit,
+  CheckCircle2,
   ChevronRight,
+  Clock,
   Download,
   File,
   PlayCircle,
 } from "lucide-react";
 
-import type { CourseMedia } from "@/lib/course-content";
-import { isNoteMedia, isTutorialMedia } from "@/lib/course-content";
+import type { CourseMedia, MaterialProgress } from "@/lib/course-content";
+import {
+  formatDurationCompact,
+  getAssetUrl,
+  isNoteMedia,
+  isTutorialMedia,
+} from "@/lib/course-content";
 import type { CourseTopicItem } from "@/components/courses/CourseTopicsOverview";
+import { trackMaterialDownload } from "@/services/api";
 
 function mediaIcon(type: string) {
   if (type === "video" || type === "voice") return PlayCircle;
@@ -23,12 +31,33 @@ export default function CourseTopicDetail({
   courseId,
   topicIndex,
   onOpenMedia,
+  onProgressUpdate,
 }: {
   topic: CourseTopicItem;
   courseId: string;
   topicIndex: number;
   onOpenMedia: (media: CourseMedia) => void;
+  onProgressUpdate?: (mediaId: string, progress: MaterialProgress) => void;
 }) {
+  const handleDownload = async (e: React.MouseEvent, m: CourseMedia) => {
+    e.stopPropagation();
+    try {
+      const res = await trackMaterialDownload(m._id);
+      if (res.progress) {
+        onProgressUpdate?.(m._id, res.progress);
+      }
+    } catch {
+      /* continue download */
+    }
+    const a = document.createElement("a");
+    a.href = getAssetUrl(m.url);
+    a.download = m.title || "material";
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
   const notes = topic.media?.filter((m) => isNoteMedia(m.type)) ?? [];
   const tutorials = topic.media?.filter((m) => isTutorialMedia(m.type)) ?? [];
   const otherMedia =
@@ -86,26 +115,64 @@ export default function CourseTopicDetail({
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {[...notes, ...tutorials, ...otherMedia].map((m) => {
               const Icon = mediaIcon(m.type);
+              const p = m.progress;
+              const timeSpent = p?.timeSpentSeconds ?? 0;
+
               return (
-                <button
+                <div
                   key={m._id}
-                  type="button"
-                  className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition-all hover:border-primary/30 hover:shadow-sm"
-                  onClick={() => onOpenMedia(m)}
+                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 transition-all hover:border-primary/30 hover:shadow-sm"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon size={18} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold text-slate-800">
-                      {m.title}
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    onClick={() => onOpenMedia(m)}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon size={18} />
                     </span>
-                    <span className="text-xs uppercase tracking-wide text-slate-400">
-                      {m.type}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-slate-800">
+                        {m.title}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="uppercase tracking-wide text-slate-400">
+                          {m.type}
+                        </span>
+                        {p?.completed ? (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700">
+                            <CheckCircle2 size={10} />
+                            Completed
+                          </span>
+                        ) : p?.hasRead ? (
+                          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 font-bold text-primary">
+                            Read
+                          </span>
+                        ) : null}
+                        {p?.downloaded && (
+                          <span className="rounded-full bg-sky-50 px-1.5 py-0.5 font-semibold text-sky-700">
+                            Downloaded
+                          </span>
+                        )}
+                        {timeSpent > 0 && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600">
+                            <Clock size={10} />
+                            {formatDurationCompact(timeSpent)}
+                          </span>
+                        )}
+                      </span>
                     </span>
-                  </span>
-                  <ChevronRight className="ml-auto shrink-0 text-slate-300" size={18} />
-                </button>
+                    <ChevronRight className="ml-auto shrink-0 text-slate-300" size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => void handleDownload(e, m)}
+                    title="Download material"
+                    className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:border-primary/40 hover:text-primary"
+                  >
+                    <Download size={15} />
+                  </button>
+                </div>
               );
             })}
           </div>
