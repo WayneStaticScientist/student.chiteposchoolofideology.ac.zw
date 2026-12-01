@@ -368,4 +368,55 @@ export const sendRoomMessage = async (roomId: string, content: string) => {
   return response.data;
 };
 
+export interface LivePreferencesPayload {
+  disableLiveChatPopupsInPresentation?: boolean;
+  notifyOnLiveMentionDuringPresentation?: boolean;
+}
+
+export const updateLivePreferences = async (data: LivePreferencesPayload) => {
+  const response = await api.patch("/auth/me/preferences", data);
+  return response.data as { preferences: Required<LivePreferencesPayload> };
+};
+
+export const changeMyPassword = async (data: {
+  currentPassword: string;
+  newPassword: string;
+  revokeOtherSessions?: boolean;
+}) => {
+  const response = await api.post("/auth/change-password", data);
+  return response.data;
+};
+
+export const getMySessions = async () => {
+  const response = await api.get("/auth/sessions");
+  return response.data;
+};
+
+export const revokeMySession = async (sessionId: string) => {
+  const response = await api.delete(`/auth/sessions/${sessionId}`);
+  return response.data;
+};
+
+export const revokeOtherSessions = async () => {
+  const response = await api.post("/auth/sessions/revoke-others");
+  return response.data;
+};
+
+export const uploadLiveChatAttachment = async (scheduleId: string, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await api.post(`/live/schedule/${scheduleId}/chat-upload`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data as {
+    attachment: {
+      url: string;
+      name: string;
+      mimeType: string;
+      size: number;
+      kind: "image" | "pdf" | "doc" | "file";
+    };
+  };
+};
+
 export default api;
