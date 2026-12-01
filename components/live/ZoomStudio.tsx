@@ -41,6 +41,7 @@ interface ZoomStudioProps {
   scheduleId: string;
   scheduleTitle?: string;
   isHost?: boolean;
+  initialCommentsDisabled?: boolean;
 }
 
 export const ZoomStudio: React.FC<ZoomStudioProps> = ({
@@ -48,6 +49,7 @@ export const ZoomStudio: React.FC<ZoomStudioProps> = ({
   scheduleId,
   scheduleTitle = "Live Lecture",
   isHost = false,
+  initialCommentsDisabled = false,
 }) => {
   const router = useRouter();
   const room = useRoomContext();
@@ -423,6 +425,7 @@ export const ZoomStudio: React.FC<ZoomStudioProps> = ({
   }, [localParticipant, isScreenShareEnabled]);
 
   // Data messaging for hand raises & kick notices
+  const [commentsDisabled, setCommentsDisabled] = useState(initialCommentsDisabled);
   const isHandRaisedRef = useRef(isHandRaised);
   useEffect(() => {
     isHandRaisedRef.current = isHandRaised;
@@ -503,6 +506,14 @@ export const ZoomStudio: React.FC<ZoomStudioProps> = ({
             setIsHandRaised(false);
             toast("Host lowered your hand");
           }
+        } else if (data.type === "COMMENTS_TOGGLE") {
+          const disabled = Boolean(data.disabled);
+          setCommentsDisabled(disabled);
+          toast(
+            disabled
+              ? "Comments have been disabled by the presenter"
+              : "Comments have been enabled by the presenter",
+          );
         } else if (data.type === "KICK_NOTICE") {
           if (data.identity === localParticipant.identity) {
             toast.error(
@@ -647,6 +658,8 @@ export const ZoomStudio: React.FC<ZoomStudioProps> = ({
           popupsMutedInPresentation={
             viewMode === "presentation" && livePrefs.disableLiveChatPopupsInPresentation
           }
+          isHost={false}
+          commentsDisabled={commentsDisabled}
         />
       </div>
 
@@ -658,6 +671,7 @@ export const ZoomStudio: React.FC<ZoomStudioProps> = ({
         onQuickReply={handlePopupQuickReply}
         onOpenChat={handleOpenChatFromPopup}
         onUploadAttachment={handlePopupUpload}
+        canReply={!commentsDisabled}
       />
 
       <div aria-hidden className={STUDIO_DOCK_SPACER_CLASS} />

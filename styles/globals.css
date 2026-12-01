@@ -9,11 +9,6 @@
     --color-secondary: #FF0000; /* Red */
 }
 
-/* Form input defaults */
-input, select, textarea {
-    color: #111827;
-}
-
 /* Phone input container and field styling */
 .PhoneInput {
     display: flex;
@@ -56,6 +51,10 @@ input, select, textarea {
 }
 
 @layer base {
+    input, select, textarea {
+        color: #111827;
+    }
+
     * {
         scrollbar-width: thin;
         scrollbar-color: rgba(148, 163, 184, 0.32) transparent;

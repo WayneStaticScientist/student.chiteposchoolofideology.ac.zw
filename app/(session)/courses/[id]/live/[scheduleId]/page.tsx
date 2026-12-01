@@ -88,6 +88,7 @@ export default function StudentLiveRoom() {
       >
         <ZoomStudio
           courseId={courseId}
+          initialCommentsDisabled={Boolean(schedule?.commentsDisabled)}
           isHost={false}
           scheduleId={scheduleId}
           scheduleTitle={schedule?.title}
