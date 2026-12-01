@@ -69,7 +69,7 @@ export const ParticipantsPanel: React.FC<ParticipantsPanelProps> = ({
   return (
     <aside
       aria-label="Participants List"
-      className="fixed md:relative inset-y-0 right-0 z-40 w-full sm:w-88 md:w-80 lg:w-88 bg-zinc-900 border-l border-zinc-800 flex flex-col shadow-2xl shrink-0"
+      className="absolute inset-0 md:relative md:inset-auto z-40 w-full md:w-80 lg:w-88 h-full bg-zinc-900 border-l border-zinc-800 flex flex-col shadow-2xl shrink-0"
     >
       {/* Header */}
       <div className="h-16 px-4 border-b border-zinc-800 flex items-center justify-between shrink-0 bg-zinc-900/60 backdrop-blur-md">

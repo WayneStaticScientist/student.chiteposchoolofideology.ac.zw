@@ -12,6 +12,7 @@ interface StudioStageProps {
   pinnedTrackId: string | null;
   onPinTrack: (id: string | null) => void;
   isHost?: boolean;
+  raisedHands?: Record<string, boolean>;
 }
 
 export const StudioStage: React.FC<StudioStageProps> = ({
@@ -20,6 +21,7 @@ export const StudioStage: React.FC<StudioStageProps> = ({
   pinnedTrackId,
   onPinTrack,
   isHost = false,
+  raisedHands = {},
 }) => {
   const [fitMode, setFitMode] = useState<"contain" | "cover">("contain");
 
@@ -137,6 +139,7 @@ export const StudioStage: React.FC<StudioStageProps> = ({
             <ParticipantTile
               className="w-full h-full"
               fitMode={fitMode}
+              isHandRaised={Boolean(raisedHands[focusTrack.participant.identity])}
               isHost={isHost}
               isPinned={pinnedTrackId === focusTrack.participant.identity}
               isPresentationStage={true}
@@ -236,6 +239,7 @@ export const StudioStage: React.FC<StudioStageProps> = ({
                   >
                     <ParticipantTile
                       className="w-full h-full"
+                      isHandRaised={Boolean(raisedHands[t.participant.identity])}
                       isHost={isHost}
                       isPinned={pinnedTrackId === t.participant.identity}
                       trackRef={t}
@@ -266,6 +270,7 @@ export const StudioStage: React.FC<StudioStageProps> = ({
                 <ParticipantTile
                   key={key}
                   className="w-full h-full min-h-[140px] sm:min-h-[180px]"
+                  isHandRaised={Boolean(raisedHands[t.participant.identity])}
                   isHost={isHost}
                   isPinned={pinnedTrackId === t.participant.identity}
                   trackRef={t}
