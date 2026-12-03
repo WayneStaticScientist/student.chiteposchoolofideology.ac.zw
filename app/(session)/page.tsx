@@ -37,6 +37,12 @@ interface DashboardData {
     attendance: number;
     activeCourses: number;
   };
+  enrolledCourses?: {
+    _id: string;
+    code: string;
+    title: string;
+    description?: string;
+  }[];
   schedule: {
     time: string;
     course: string;
@@ -134,6 +140,19 @@ export default function DashboardPage() {
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-800">
             Welcome back, {data.user.firstName}
           </h1>
+          {data.enrolledCourses && data.enrolledCourses.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {data.enrolledCourses.map((ec) => (
+                <span
+                  key={ec._id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900"
+                >
+                  <GraduationCap size={14} className="text-primary" />
+                  {ec.code} — {ec.title}
+                </span>
+              ))}
+            </div>
+          )}
           <p className="mt-2 text-slate-500">{today}</p>
           <p className="mt-1 text-sm text-slate-500">
             Summary of your academic activity and upcoming sessions.
@@ -142,6 +161,65 @@ export default function DashboardPage() {
       </div>
 
       <div className="mx-auto max-w-7xl space-y-8 px-6 py-8 lg:px-10">
+        {data.enrolledCourses && data.enrolledCourses.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+                Enrolled Course{data.enrolledCourses.length === 1 ? "" : "s"}
+              </h2>
+              <Link
+                href="/courses"
+                className="text-xs font-bold text-primary hover:underline"
+              >
+                Open modules
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {data.enrolledCourses.map((ec) => {
+                const cert = certificates.find((c) => c.courseId === ec._id);
+                return (
+                  <div
+                    key={ec._id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex rounded-md bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-primary">
+                          {ec.code}
+                        </span>
+                        {cert && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveCert(cert)}
+                            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 hover:bg-amber-200"
+                          >
+                            <Award size={12} />
+                            Certified
+                          </button>
+                        )}
+                      </div>
+                      <h3 className="mt-2 text-lg font-bold text-slate-900">
+                        {ec.title}
+                      </h3>
+                      {ec.description && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {ec.description}
+                        </p>
+                      )}
+                    </div>
+                    <Link
+                      href="/courses"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                    >
+                      View course modules
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
         {liveSchedules.length > 0 && (
           <section className="overflow-hidden rounded-2xl border border-primary/20 bg-primary text-white shadow-sm">
             <div className="border-b border-white/15 px-6 py-4 md:px-8">

@@ -12,6 +12,12 @@ interface UserInfo {
   lastName: string;
 }
 
+interface EnrolledCourseBadge {
+  _id: string;
+  code: string;
+  title: string;
+}
+
 export default function AppBar({
   setIsMobileSidebarOpen,
   isSidebarExpanded = true,
@@ -22,12 +28,14 @@ export default function AppBar({
   onToggleSidebar?: () => void;
 }) {
   const [user, setUser] = useState<UserInfo | null>(null);
+  const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourseBadge[]>([]);
 
   useEffect(() => {
     const fetchUser = async () => {
       try {
         const res = await getStudentDashboard();
         setUser(res.user);
+        setEnrolledCourses(res.enrolledCourses ?? []);
       } catch (err) {
         console.error(err);
       }
@@ -61,9 +69,17 @@ export default function AppBar({
             {isSidebarExpanded ? <PanelLeftClose size={22} /> : <PanelLeftOpen size={22} />}
           </button>
         )}
-        <h1 className="hidden text-lg font-bold text-slate-800 sm:block md:text-xl">
-          {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
-        </h1>
+        <div className="hidden sm:block">
+          <h1 className="text-lg font-bold leading-tight text-slate-800 md:text-xl">
+            {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
+          </h1>
+          {enrolledCourses.length > 0 && (
+            <p className="mt-0.5 text-xs font-semibold text-primary">
+              Enrolled:{" "}
+              {enrolledCourses.map((c) => `${c.code} — ${c.title}`).join(", ")}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-4 md:gap-6">
