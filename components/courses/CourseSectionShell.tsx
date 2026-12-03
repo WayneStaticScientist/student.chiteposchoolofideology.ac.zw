@@ -8,6 +8,7 @@ import {
   BrainCircuit,
   ClipboardList,
   Download,
+  Lock,
   Megaphone,
   PlayCircle,
   Radio,
@@ -76,11 +77,15 @@ export default function CourseSectionShell({
   course,
   title,
   description,
+  locked = false,
+  lockReason,
   children,
 }: {
   course: CourseSummary;
   title: string;
   description: string;
+  locked?: boolean;
+  lockReason?: string | null;
   children: ReactNode;
 }) {
   const params = useParams();
@@ -102,9 +107,21 @@ export default function CourseSectionShell({
 
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <span className="inline-flex rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
-                {course.code}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
+                  {course.code}
+                </span>
+                {course.weight !== undefined && (
+                  <span className="inline-flex rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                    Module #{course.weight}
+                  </span>
+                )}
+                {course.programCourseId && typeof course.programCourseId === "object" && (
+                  <span className="inline-flex rounded-md bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                    {course.programCourseId.code} — {course.programCourseId.title}
+                  </span>
+                )}
+              </div>
               <h1 className="mt-2 text-2xl font-bold text-slate-800 lg:text-3xl">
                 {title}
               </h1>
@@ -141,7 +158,29 @@ export default function CourseSectionShell({
       </header>
 
       <div className="mx-auto max-w-6xl px-6 py-6 pb-28 lg:px-10 lg:py-8 lg:pb-32">
-        {children}
+        {locked ? (
+          <div className="rounded-3xl border border-amber-200 bg-white p-10 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+              <Lock size={30} />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900">
+              Module Locked
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+              {lockReason ||
+                "You must complete the previous module (quizzes and required resources) before accessing this module."}
+            </p>
+            <Link
+              href="/courses"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary/90"
+            >
+              <ArrowLeft size={16} />
+              Back to my modules
+            </Link>
+          </div>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );

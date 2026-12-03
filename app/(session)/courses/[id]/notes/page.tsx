@@ -32,6 +32,8 @@ export default function CourseNotesPage() {
   const { id: courseId } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [topics, setTopics] = useState<CourseTopic[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeMediaId, setActiveMediaId] = useState<string | null>(null);
 
@@ -41,6 +43,8 @@ export default function CourseNotesPage() {
         const data = await fetchCourseBundle(courseId);
         setCourse(data.course);
         setTopics(data.topics);
+        setLocked(data.locked);
+        setLockReason(data.lockReason);
       } catch (error) {
         console.error(error);
         toast.error("Failed to load notes");
@@ -142,6 +146,8 @@ export default function CourseNotesPage() {
       <CourseSectionShell
         course={course}
         title="Notes & readings"
+        locked={locked}
+        lockReason={lockReason}
         description="Download and review PDFs, documents, and reference images organised by topic."
       >
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

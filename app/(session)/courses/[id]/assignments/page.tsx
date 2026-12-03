@@ -43,6 +43,8 @@ export default function StudentCourseAssignmentsPage() {
   const { id: courseId } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [assignments, setAssignments] = useState<StudentAssignmentItem[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [draftText, setDraftText] = useState<Record<string, string>>({});
@@ -57,6 +59,8 @@ export default function StudentCourseAssignmentsPage() {
         getStudentCourseAssignments(courseId),
       ]);
       setCourse(courseRes.data.course);
+      setLocked(Boolean(courseRes.data.moduleStatus?.isLocked));
+      setLockReason(courseRes.data.moduleStatus?.lockReason ?? null);
       const items = (assignRes.assignments || []) as StudentAssignmentItem[];
       setAssignments(items);
       const initialTexts: Record<string, string> = {};
@@ -118,6 +122,8 @@ export default function StudentCourseAssignmentsPage() {
       <CourseSectionShell
         course={course}
         title="Assignments"
+        locked={locked}
+        lockReason={lockReason}
         description="View coursework deadlines, upload submissions, and check lecturer feedback."
       >
         {assignments.length === 0 ? (

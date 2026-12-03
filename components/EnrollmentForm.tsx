@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -10,11 +10,16 @@ import Select from "react-select";
 import "flag-icons/css/flag-icons.min.css";
 import countryList from "react-select-country-list";
 import { useRouter } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { AlertCircle, BookOpen, CheckCircle2, FileText, Lock, Upload, X } from "lucide-react";
 
-import { submitEnrollment } from "../services/api";
+import {
+  getPublicAcademicCourses,
+  submitEnrollment,
+  type PublicAcademicCourse,
+} from "../services/api";
 
 const schema = z.object({
+  courseId: z.string().optional(),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   nationalId: z.string().min(1, "National ID is required"),
@@ -30,14 +35,21 @@ type FormData = z.infer<typeof schema>;
 export const EnrollmentForm = () => {
   const router = useRouter();
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [courses, setCourses] = useState<PublicAcademicCourse[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [submitError, setSubmitError] = useState("");
+  const [docFiles, setDocFiles] = useState<Record<string, File[]>>({});
   const {
     control,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
     reset,
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
+      courseId: "",
       firstName: "",
       lastName: "",
       nationalId: "",
@@ -48,6 +60,29 @@ export const EnrollmentForm = () => {
       birthCity: "",
     },
   });
+
+  const selectedCourseId = watch("courseId");
+  const selectedCourse = useMemo(
+    () => courses.find((c) => c._id === selectedCourseId) ?? null,
+    [courses, selectedCourseId],
+  );
+
+  useEffect(() => {
+    setDocFiles({});
+  }, [selectedCourseId]);
+
+  useEffect(() => {
+    void getPublicAcademicCourses()
+      .then((res) => {
+        const list = res.courses ?? [];
+        setCourses(list);
+        if (list.length > 0) {
+          setValue("courseId", list[0]._id);
+        }
+      })
+      .catch(() => setCourses([]))
+      .finally(() => setLoadingCourses(false));
+  }, [setValue]);
 
   const options = useMemo(() => {
     const list = countryList().getData();
@@ -119,17 +154,79 @@ export const EnrollmentForm = () => {
     [errors.countryOfResidence],
   );
 
+  const handleAddFiles = (reqKey: string, maxFiles: number, picked: FileList | null) => {
+    if (!picked || picked.length === 0) return;
+    setDocFiles((prev) => {
+      const existing = prev[reqKey] ?? [];
+      const next = [...existing, ...Array.from(picked)].slice(0, maxFiles);
+      return { ...prev, [reqKey]: next };
+    });
+  };
+
+  const handleRemoveFile = (reqKey: string, index: number) => {
+    setDocFiles((prev) => {
+      const existing = prev[reqKey] ?? [];
+      return {
+        ...prev,
+        [reqKey]: existing.filter((_, idx) => idx !== index),
+      };
+    });
+  };
+
   const onSubmit = async (data: FormData) => {
+    setSubmitError("");
+    if (courses.length > 0 && !data.courseId) {
+      setSubmitError("Please select the course you are applying for.");
+      return;
+    }
+
+    const requirements = selectedCourse?.requiredDocuments ?? [];
+    for (const req of requirements) {
+      if (req.required && (docFiles[req.key]?.length ?? 0) === 0) {
+        setSubmitError(`Please upload ${req.label}.`);
+        return;
+      }
+    }
+
     try {
-      await submitEnrollment(data);
+      const hasFiles = Object.values(docFiles).some((list) => list.length > 0);
+      if (requirements.length > 0 || hasFiles) {
+        const fd = new globalThis.FormData();
+        fd.append("firstName", data.firstName);
+        fd.append("lastName", data.lastName);
+        fd.append("nationalId", data.nationalId);
+        fd.append("countryOfResidence", data.countryOfResidence);
+        fd.append("phoneNumber", data.phoneNumber);
+        fd.append("email", data.email);
+        fd.append("city", data.city);
+        fd.append("birthCity", data.birthCity);
+        if (data.courseId) {
+          fd.append("courseId", data.courseId);
+        }
+        for (const req of requirements) {
+          const files = docFiles[req.key] ?? [];
+          for (const file of files) {
+            fd.append(`doc:${req.key}`, file);
+          }
+        }
+        await submitEnrollment(fd);
+      } else {
+        await submitEnrollment({
+          ...data,
+          courseId: data.courseId || undefined,
+        });
+      }
       setShowSuccessDialog(true);
       reset();
+      setDocFiles({});
+      if (courses.length > 0) {
+        setValue("courseId", courses[0]._id);
+      }
     } catch (error: unknown) {
       console.error(error);
       const axiosErr = error as { response?: { data?: { error?: string } } };
-      alert(
-        axiosErr.response?.data?.error || "Failed to submit enrollment.",
-      );
+      const msg = axiosErr.response?.data?.error || "Failed to submit enrollment.";
+      setSubmitError(msg);
     }
   };
 
@@ -152,6 +249,55 @@ export const EnrollmentForm = () => {
           </div>
         </div>
         <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
+          {!loadingCourses && courses.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <label className="flex items-center gap-2 text-sm font-bold text-primary">
+                <BookOpen size={16} />
+                Course Applying For
+              </label>
+              <Controller
+                control={control}
+                name="courseId"
+                render={({ field }) => (
+                  <select
+                    {...field}
+                    value={field.value ?? ""}
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    {courses.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.code} — {c.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              />
+              {selectedCourse?.description && (
+                <p className="text-xs text-gray-600">{selectedCourse.description}</p>
+              )}
+              {selectedCourse && selectedCourse.prerequisites.length > 0 && (
+                <div className="mt-1 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <Lock size={14} className="mt-0.5 shrink-0 text-amber-600" />
+                  <div>
+                    <span className="font-bold">Prerequisite required:</span>{" "}
+                    {selectedCourse.prerequisites
+                      .map((p) => `${p.title} (${p.code})`)
+                      .join(", ")}
+                    . Your application will only be accepted if you have completed{" "}
+                    {selectedCourse.prerequisites.length === 1 ? "this course" : "these courses"}.
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {submitError && (
+            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           <div className="flex gap-4">
             <div className="flex flex-col gap-1 flex-1">
               <label className="text-sm font-medium text-gray-700">
@@ -354,6 +500,100 @@ export const EnrollmentForm = () => {
               )}
             </div>
           </div>
+
+          {selectedCourse &&
+            selectedCourse.requiredDocuments &&
+            selectedCourse.requiredDocuments.length > 0 && (
+              <div className="space-y-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-gray-800">
+                    Required Documents &amp; Academic Results
+                  </h3>
+                  <span className="text-xs text-gray-500">PDF or image files</span>
+                </div>
+                <div className="space-y-3">
+                  {selectedCourse.requiredDocuments.map((req) => {
+                    const files = docFiles[req.key] ?? [];
+                    const canAddMore = files.length < req.maxFiles;
+                    return (
+                      <div
+                        key={req.key}
+                        className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-gray-900">
+                              {req.label}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                req.required
+                                  ? "bg-red-50 text-red-700"
+                                  : "bg-gray-100 text-gray-600"
+                              }`}
+                            >
+                              {req.required ? "Required" : "Optional"}
+                            </span>
+                          </div>
+                          <span className="text-xs text-gray-500">
+                            Max {req.maxFiles} file{req.maxFiles === 1 ? "" : "s"} (
+                            {files.length}/{req.maxFiles})
+                          </span>
+                        </div>
+
+                        {files.length > 0 && (
+                          <ul className="space-y-1.5">
+                            {files.map((file, idx) => (
+                              <li
+                                key={`${file.name}-${idx}`}
+                                className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs"
+                              >
+                                <span className="flex min-w-0 items-center gap-2 text-gray-700">
+                                  <FileText size={14} className="shrink-0 text-primary" />
+                                  <span className="truncate font-medium">{file.name}</span>
+                                  <span className="shrink-0 text-gray-400">
+                                    ({Math.max(1, Math.round(file.size / 1024))} KB)
+                                  </span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveFile(req.key, idx)}
+                                  className="rounded p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+                                  aria-label={`Remove ${file.name}`}
+                                >
+                                  <X size={14} />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {canAddMore && (
+                          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-primary hover:bg-primary/5 hover:text-primary">
+                            <Upload size={14} />
+                            <span>
+                              {files.length === 0
+                                ? `Upload ${req.label}`
+                                : `Add another file (${req.maxFiles - files.length} remaining)`}
+                            </span>
+                            <input
+                              type="file"
+                              accept=".pdf,image/*"
+                              multiple={req.maxFiles > 1}
+                              className="sr-only"
+                              onChange={(e) => {
+                                handleAddFiles(req.key, req.maxFiles, e.target.files);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
           <button
             className="mt-4 py-3 px-6 rounded-xl font-bold text-white bg-primary shadow-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"

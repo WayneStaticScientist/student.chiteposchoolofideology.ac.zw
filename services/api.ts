@@ -41,8 +41,46 @@ api.interceptors.response.use(
   },
 );
 
-export const submitEnrollment = async (data: any) => {
-  const response = await api.post("/enrollments", data);
+export type CourseDocumentCategory =
+  | "government_id"
+  | "zanupf_card"
+  | "certificate"
+  | "academic_results"
+  | "other";
+
+export type CourseDocumentRequirement = {
+  key: string;
+  label: string;
+  category: CourseDocumentCategory;
+  required: boolean;
+  maxFiles: number;
+};
+
+export type PublicAcademicCourse = {
+  _id: string;
+  code: string;
+  title: string;
+  description: string;
+  moduleCount: number;
+  prerequisites: Array<{ _id: string; code: string; title: string }>;
+  requiredDocuments?: CourseDocumentRequirement[];
+};
+
+export const getPublicAcademicCourses = async () => {
+  const response = await api.get<{ courses: PublicAcademicCourse[] }>(
+    "/academic-courses/public",
+  );
+  return response.data;
+};
+
+export const submitEnrollment = async (data: FormData | Record<string, unknown>) => {
+  const response = await api.post(
+    "/enrollments",
+    data,
+    data instanceof FormData
+      ? { headers: { "Content-Type": "multipart/form-data" } }
+      : undefined,
+  );
 
   return response.data;
 };
@@ -116,6 +154,18 @@ export type StudentCourse = {
   title: string;
   description?: string;
   credits?: number;
+  weight?: number;
+  attendanceWeight?: number;
+  requireAllQuizzes?: boolean;
+  programCourseId?: string | null;
+  programCourseCode?: string | null;
+  programCourseTitle?: string | null;
+  isLocked?: boolean;
+  lockReason?: string | null;
+  isCompleted?: boolean;
+  quizzesMet?: boolean;
+  materialsMet?: boolean;
+  materialProgressPercent?: number;
   instructor: string;
   progress: number;
   lastAccessedAt: string | null;
@@ -130,6 +180,17 @@ export type StudentCourse = {
   };
 };
 
+export type EnrolledCourseSummary = {
+  _id: string;
+  code: string;
+  title: string;
+  description?: string;
+  moduleCount: number;
+  completedModules: number;
+  progress: number;
+  certificate?: { certificateId: string; issueDate: string } | null;
+};
+
 export type PendingQuiz = {
   quizId: string;
   courseId: string;
@@ -140,9 +201,11 @@ export type PendingQuiz = {
 };
 
 export const getStudentCourses = async () => {
-  const response = await api.get<{ courses: StudentCourse[]; pendingQuiz: PendingQuiz | null }>(
-    "/courses/student",
-  );
+  const response = await api.get<{
+    courses: StudentCourse[];
+    enrolledCourses?: EnrolledCourseSummary[];
+    pendingQuiz: PendingQuiz | null;
+  }>("/courses/student");
 
   return response.data;
 };

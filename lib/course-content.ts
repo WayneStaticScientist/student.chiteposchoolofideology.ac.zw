@@ -66,6 +66,10 @@ export interface CourseSummary {
   code: string;
   title: string;
   description?: string;
+  weight?: number;
+  attendanceWeight?: number;
+  requireAllQuizzes?: boolean;
+  programCourseId?: { _id: string; code: string; title: string; description?: string } | null;
 }
 
 export function getAssetBaseUrl() {
@@ -90,13 +94,46 @@ export function isTutorialMedia(type: string) {
 }
 
 export async function fetchCourseBundle(courseId: string) {
-  const [courseRes, topicsRes] = await Promise.all([
-    api.get(`/courses/${courseId}`),
-    api.get(`/topics/course/${courseId}`),
-  ]);
+  const courseRes = await api.get(`/courses/${courseId}`);
+  const course = courseRes.data.course as CourseSummary;
+  const moduleStatus = courseRes.data.moduleStatus as
+    | { isLocked?: boolean; lockReason?: string | null; isCompleted?: boolean }
+    | null
+    | undefined;
 
-  return {
-    course: courseRes.data.course as CourseSummary,
-    topics: topicsRes.data.topics as CourseTopic[],
-  };
+  if (moduleStatus?.isLocked) {
+    return {
+      course,
+      topics: [] as CourseTopic[],
+      locked: true,
+      lockReason:
+        moduleStatus.lockReason ||
+        "Complete the previous module first to unlock this module.",
+    };
+  }
+
+  try {
+    const topicsRes = await api.get(`/topics/course/${courseId}`);
+    return {
+      course,
+      topics: topicsRes.data.topics as CourseTopic[],
+      locked: false,
+      lockReason: null as string | null,
+    };
+  } catch (err: unknown) {
+    const axiosErr = err as {
+      response?: { status?: number; data?: { locked?: boolean; error?: string } };
+    };
+    if (axiosErr.response?.status === 403 && axiosErr.response?.data?.locked) {
+      return {
+        course,
+        topics: [] as CourseTopic[],
+        locked: true,
+        lockReason:
+          axiosErr.response.data.error ||
+          "Complete the previous module first to unlock this module.",
+      };
+    }
+    throw err;
+  }
 }

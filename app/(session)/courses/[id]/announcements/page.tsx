@@ -22,6 +22,8 @@ export default function StudentCourseAnnouncementsPage() {
   const { id: courseId } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,6 +35,8 @@ export default function StudentCourseAnnouncementsPage() {
           getStudentCourseAnnouncements(courseId),
         ]);
         setCourse(courseRes.data.course);
+        setLocked(Boolean(courseRes.data.moduleStatus?.isLocked));
+        setLockReason(courseRes.data.moduleStatus?.lockReason ?? null);
         setAnnouncements(annRes.announcements || []);
       } catch {
         toast.error("Failed to load announcements");
@@ -64,7 +68,9 @@ export default function StudentCourseAnnouncementsPage() {
       <CourseSectionShell
         course={course}
         title="Announcements"
-        description="Course notices and updates from your lecturer."
+        locked={locked}
+        lockReason={lockReason}
+        description="Module notices and updates from your lecturer."
       >
         {announcements.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">

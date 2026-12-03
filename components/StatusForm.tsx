@@ -113,6 +113,16 @@ export const StatusForm = () => {
           <p className="font-semibold text-gray-900">
             {statusResult.nationalId}
           </p>
+
+          {statusResult.courseTitle && (
+            <>
+              <p className="text-sm text-gray-500 mt-3 mb-1">Course</p>
+              <p className="font-semibold text-primary">
+                {statusResult.courseCode ? `${statusResult.courseCode} — ` : ""}
+                {statusResult.courseTitle}
+              </p>
+            </>
+          )}
         </div>
 
         <p className="text-gray-600 mb-4">{statusInfo.description}</p>

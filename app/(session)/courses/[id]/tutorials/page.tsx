@@ -24,6 +24,8 @@ export default function CourseTutorialsPage() {
   const { id: courseId } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [topics, setTopics] = useState<CourseTopic[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeMediaId, setActiveMediaId] = useState<string | null>(null);
 
@@ -33,6 +35,8 @@ export default function CourseTutorialsPage() {
         const data = await fetchCourseBundle(courseId);
         setCourse(data.course);
         setTopics(data.topics);
+        setLocked(data.locked);
+        setLockReason(data.lockReason);
       } catch (error) {
         console.error(error);
         toast.error("Failed to load tutorials");
@@ -114,6 +118,8 @@ export default function CourseTutorialsPage() {
       <CourseSectionShell
         course={course}
         title="Tutorials"
+        locked={locked}
+        lockReason={lockReason}
         description="Watch lecture recordings and listen to audio lessons for each topic."
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm text-sm">

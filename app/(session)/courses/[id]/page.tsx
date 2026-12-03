@@ -10,7 +10,7 @@ import CourseSectionShell from "@/components/courses/CourseSectionShell";
 import CourseTopicsOverview, {
   type CourseTopicItem,
 } from "@/components/courses/CourseTopicsOverview";
-import api from "@/services/api";
+import { fetchCourseBundle } from "@/lib/course-content";
 
 export default function StudentCourseDetailsPage() {
   const params = useParams();
@@ -18,21 +18,21 @@ export default function StudentCourseDetailsPage() {
 
   const [course, setCourse] = useState<any>(null);
   const [topics, setTopics] = useState<CourseTopicItem[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [courseRes, topicsRes] = await Promise.all([
-          api.get(`/courses/${courseId}`),
-          api.get(`/topics/course/${courseId}`),
-        ]);
-
-        setCourse(courseRes.data.course);
-        setTopics(topicsRes.data.topics);
+        const bundle = await fetchCourseBundle(courseId);
+        setCourse(bundle.course);
+        setTopics(bundle.topics as CourseTopicItem[]);
+        setLocked(bundle.locked);
+        setLockReason(bundle.lockReason);
       } catch (error) {
-        console.error("Failed to load course details", error);
-        toast.error("Failed to load course details");
+        console.error("Failed to load module details", error);
+        toast.error("Failed to load module details");
       } finally {
         setIsLoading(false);
       }
@@ -64,15 +64,17 @@ export default function StudentCourseDetailsPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <CourseSectionShell
         course={course}
-        title="Course overview"
+        title="Module overview"
+        locked={locked}
+        lockReason={lockReason}
         description={
           course.description ||
-          "Browse course topics. Open a topic for materials and assessments."
+          "Browse module topics. Open a topic for materials and assessments."
         }
       >
         <section>
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-slate-800">Course topics</h2>
+            <h2 className="text-xl font-bold text-slate-800">Module topics</h2>
             <p className="mt-1 text-sm text-slate-500">
               Select a topic to view its materials and quizzes.
             </p>

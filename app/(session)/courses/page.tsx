@@ -2,12 +2,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
+  Award,
   BookOpen,
   BrainCircuit,
+  CheckCircle2,
   Clock,
   Download,
   GraduationCap,
+  Layers,
   Loader2,
+  Lock,
   PlayCircle,
   Search,
 } from "lucide-react";
@@ -16,6 +20,7 @@ import Link from "next/link";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   getStudentCourses,
+  type EnrolledCourseSummary,
   type PendingQuiz,
   type StudentCourse,
 } from "@/services/api";
@@ -40,35 +45,81 @@ function formatLastAccessed(iso: string | null) {
   });
 }
 
-function CourseCard({ course }: { course: StudentCourse }) {
+function ModuleCard({ course }: { course: StudentCourse }) {
+  const locked = Boolean(course.isLocked);
+  const completed = Boolean(course.isCompleted);
   const materialHref = (section: "notes" | "tutorials" | "quizzes") =>
     `/courses/${course._id}/${section}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:border-primary/30 hover:shadow-md">
+    <article
+      className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all ${
+        locked
+          ? "border-slate-200 opacity-85"
+          : "border-slate-200 hover:border-primary/30 hover:shadow-md"
+      }`}
+    >
       <div className="h-1.5 bg-primary/15">
         <div
-          className="h-full bg-primary transition-all duration-700"
+          className={`h-full transition-all duration-700 ${
+            locked ? "bg-slate-300" : completed ? "bg-emerald-500" : "bg-primary"
+          }`}
           style={{ width: `${course.progress}%` }}
         />
       </div>
 
       <div className="flex flex-1 flex-col p-6">
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="mb-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <span className="inline-flex items-center rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
-              {course.code}
-            </span>
-            <h3 className="mt-3 text-lg font-bold leading-snug text-slate-800 group-hover:text-primary transition-colors">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
+                {course.code}
+              </span>
+              {course.weight !== undefined && (
+                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700">
+                  Module #{course.weight}
+                </span>
+              )}
+              {completed ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                  <CheckCircle2 size={11} />
+                  Completed
+                </span>
+              ) : locked ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                  <Lock size={11} />
+                  Locked
+                </span>
+              ) : null}
+            </div>
+            {course.programCourseTitle && (
+              <p className="mt-2 text-xs font-bold uppercase tracking-wide text-amber-700">
+                {course.programCourseCode ? `${course.programCourseCode} · ` : ""}
+                {course.programCourseTitle}
+              </p>
+            )}
+            <h3
+              className={`mt-2 text-lg font-bold leading-snug transition-colors ${
+                locked
+                  ? "text-slate-600"
+                  : "text-slate-800 group-hover:text-primary"
+              }`}
+            >
               {course.title}
             </h3>
           </div>
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <BookOpen size={22} />
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              locked
+                ? "bg-amber-50 text-amber-600"
+                : "bg-primary/10 text-primary"
+            }`}
+          >
+            {locked ? <Lock size={20} /> : <Layers size={22} />}
           </div>
         </div>
 
-        <div className="mb-5 space-y-1 text-sm text-slate-500">
+        <div className="mb-4 space-y-1 text-sm text-slate-500">
           <p className="font-medium text-slate-600">{course.instructor}</p>
           <p className="flex items-center gap-1.5">
             <Clock size={14} className="text-slate-400" />
@@ -76,19 +127,36 @@ function CourseCard({ course }: { course: StudentCourse }) {
           </p>
         </div>
 
-        <div className="mb-6">
+        {locked && course.lockReason && (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-900">
+            {course.lockReason}
+          </div>
+        )}
+
+        <div className="mb-5">
           <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="font-medium text-slate-500">Completion</span>
+            <span className="font-medium text-slate-500">Quiz completion</span>
             <span className="font-bold text-slate-800">{course.progress}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-primary transition-all duration-700"
+              className={`h-full rounded-full transition-all duration-700 ${
+                locked ? "bg-slate-300" : "bg-primary"
+              }`}
               style={{ width: `${course.progress}%` }}
             />
           </div>
+          {(course.attendanceWeight ?? 0) > 0 && (
+            <p className="mt-2 text-xs font-medium text-slate-600">
+              Resources progress:{" "}
+              <span className="font-bold">
+                {course.materialProgressPercent ?? 0}%
+              </span>{" "}
+              / {course.attendanceWeight}% required
+            </p>
+          )}
           {course.materialStats && course.materialStats.total > 0 && (
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500">
               Materials: {course.materialStats.read}/{course.materialStats.total} read
               {course.materialStats.timeSpentSeconds > 0
                 ? ` · ${Math.max(1, Math.round(course.materialStats.timeSpentSeconds / 60))}m spent`
@@ -98,51 +166,77 @@ function CourseCard({ course }: { course: StudentCourse }) {
         </div>
 
         <div className="mt-auto grid grid-cols-3 gap-2">
-          <Link
-            href={materialHref("notes")}
-            className="relative flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-          >
-            {course.counts.notes > 0 && (
-              <span className="absolute -top-1.5 right-1 min-w-[1.125rem] rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">
-                {course.counts.notes}
-              </span>
-            )}
-            <Download size={18} />
-            <span className="text-[11px] font-semibold">Notes</span>
-          </Link>
+          {locked ? (
+            <>
+              <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-slate-400">
+                <Download size={18} />
+                <span className="text-[11px] font-semibold">Notes</span>
+              </div>
+              <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-slate-400">
+                <PlayCircle size={18} />
+                <span className="text-[11px] font-semibold">Tutorials</span>
+              </div>
+              <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-slate-400">
+                <BrainCircuit size={18} />
+                <span className="text-[11px] font-semibold">Quizzes</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <Link
+                href={materialHref("notes")}
+                className="relative flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+              >
+                {course.counts.notes > 0 && (
+                  <span className="absolute -top-1.5 right-1 min-w-[1.125rem] rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">
+                    {course.counts.notes}
+                  </span>
+                )}
+                <Download size={18} />
+                <span className="text-[11px] font-semibold">Notes</span>
+              </Link>
 
-          <Link
-            href={materialHref("tutorials")}
-            className="relative flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-          >
-            {course.counts.tutorials > 0 && (
-              <span className="absolute -top-1.5 right-1 min-w-[1.125rem] rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">
-                {course.counts.tutorials}
-              </span>
-            )}
-            <PlayCircle size={18} />
-            <span className="text-[11px] font-semibold">Tutorials</span>
-          </Link>
+              <Link
+                href={materialHref("tutorials")}
+                className="relative flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+              >
+                {course.counts.tutorials > 0 && (
+                  <span className="absolute -top-1.5 right-1 min-w-[1.125rem] rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-white">
+                    {course.counts.tutorials}
+                  </span>
+                )}
+                <PlayCircle size={18} />
+                <span className="text-[11px] font-semibold">Tutorials</span>
+              </Link>
 
-          <Link
-            href={materialHref("quizzes")}
-            className="relative flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-          >
-            {course.updates.quizzes > 0 && (
-              <span className="absolute -top-1.5 right-1 h-2.5 w-2.5 rounded-full bg-secondary ring-2 ring-white" />
-            )}
-            <BrainCircuit size={18} />
-            <span className="text-[11px] font-semibold">Quizzes</span>
-          </Link>
+              <Link
+                href={materialHref("quizzes")}
+                className="relative flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2 py-2.5 text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+              >
+                {course.updates.quizzes > 0 && (
+                  <span className="absolute -top-1.5 right-1 h-2.5 w-2.5 rounded-full bg-secondary ring-2 ring-white" />
+                )}
+                <BrainCircuit size={18} />
+                <span className="text-[11px] font-semibold">Quizzes</span>
+              </Link>
+            </>
+          )}
         </div>
 
-        <Link
-          href={`/courses/${course._id}`}
-          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary/90"
-        >
-          Open course
-          <ArrowRight size={16} />
-        </Link>
+        {locked ? (
+          <div className="mt-4 inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-500">
+            <Lock size={15} />
+            Locked — Finish previous module
+          </div>
+        ) : (
+          <Link
+            href={`/courses/${course._id}`}
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary/90"
+          >
+            Open module
+            <ArrowRight size={16} />
+          </Link>
+        )}
       </div>
     </article>
   );
@@ -153,6 +247,7 @@ export default function CourseView() {
   const debouncedQuery = useDebouncedValue(searchQuery, 350);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [courses, setCourses] = useState<StudentCourse[]>([]);
+  const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourseSummary[]>([]);
   const [pendingQuiz, setPendingQuiz] = useState<PendingQuiz | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -162,10 +257,11 @@ export default function CourseView() {
       try {
         const data = await getStudentCourses();
         setCourses(data.courses || []);
+        setEnrolledCourses(data.enrolledCourses || []);
         setPendingQuiz(data.pendingQuiz ?? null);
       } catch (err) {
         console.error("Failed to fetch courses", err);
-        setError("Could not load your courses. Please try again.");
+        setError("Could not load your modules. Please try again.");
       } finally {
         setIsLoading(false);
       }
@@ -182,10 +278,9 @@ export default function CourseView() {
         : Math.round(
             courses.reduce((sum, c) => sum + c.progress, 0) / total,
           );
-    const pendingAssessments = courses.reduce(
-      (sum, c) => sum + c.updates.quizzes,
-      0,
-    );
+    const pendingAssessments = courses
+      .filter((c) => !c.isLocked)
+      .reduce((sum, c) => sum + c.updates.quizzes, 0);
 
     return { total, avgProgress, pendingAssessments };
   }, [courses]);
@@ -197,12 +292,13 @@ export default function CourseView() {
       const matchesSearch =
         !needle ||
         c.title?.toLowerCase().includes(needle) ||
-        c.code?.toLowerCase().includes(needle);
+        c.code?.toLowerCase().includes(needle) ||
+        (c.programCourseTitle ?? "").toLowerCase().includes(needle);
 
       if (!matchesSearch) return false;
 
-      if (filter === "active") return c.progress > 0 && c.progress < 100;
-      if (filter === "pending") return c.updates.quizzes > 0;
+      if (filter === "active") return !c.isLocked && !c.isCompleted;
+      if (filter === "pending") return !c.isLocked && c.updates.quizzes > 0;
 
       return true;
     });
@@ -213,7 +309,7 @@ export default function CourseView() {
       <div className="flex h-full flex-1 items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="animate-spin text-primary" size={40} />
-          <p className="text-sm font-medium text-slate-500">Loading courses…</p>
+          <p className="text-sm font-medium text-slate-500">Loading modules…</p>
         </div>
       </div>
     );
@@ -229,11 +325,11 @@ export default function CourseView() {
                 Learning
               </p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-800">
-                My Courses
+                My Courses &amp; Modules
               </h1>
               <p className="mt-2 max-w-2xl text-slate-500">
-                Access materials, tutorials, and assessments for your enrolled
-                programmes.
+                Complete modules in order. Finish quizzes and required resources
+                in each module to unlock the next.
               </p>
             </div>
 
@@ -263,14 +359,66 @@ export default function CourseView() {
           </div>
         )}
 
+        {enrolledCourses.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+              Enrolled Course{enrolledCourses.length === 1 ? "" : "s"}
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {enrolledCourses.map((ec) => (
+                <div
+                  key={ec._id}
+                  className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <span className="inline-flex rounded-md bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-primary">
+                        {ec.code}
+                      </span>
+                      <h3 className="mt-2 text-lg font-bold text-slate-900">
+                        {ec.title}
+                      </h3>
+                      {ec.description && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {ec.description}
+                        </p>
+                      )}
+                    </div>
+                    {ec.certificate && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-800">
+                        <Award size={13} />
+                        Certified ({ec.certificate.certificateId})
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-4">
+                    <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600">
+                      <span>
+                        {ec.completedModules}/{ec.moduleCount} modules completed
+                      </span>
+                      <span>{ec.progress}%</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${ec.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <BookOpen size={22} />
+                <Layers size={22} />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-500">Enrolled</p>
+                <p className="text-sm font-medium text-slate-500">Modules</p>
                 <p className="text-2xl font-bold text-slate-800">
                   {summary.total}
                 </p>
@@ -344,8 +492,8 @@ export default function CourseView() {
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: "all", label: "All courses" },
-              { id: "active", label: "In progress" },
+              { id: "all", label: "All modules" },
+              { id: "active", label: "Unlocked & in progress" },
               { id: "pending", label: "Pending quizzes" },
             ] as const
           ).map((item) => (
@@ -367,11 +515,11 @@ export default function CourseView() {
         {filteredCourses.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
             <BookOpen className="mx-auto mb-4 text-slate-300" size={44} />
-            <h2 className="text-lg font-bold text-slate-700">No courses found</h2>
+            <h2 className="text-lg font-bold text-slate-700">No modules found</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
               {debouncedQuery.trim() || filter !== "all"
                 ? "Try a different search term or filter."
-                : "Courses will appear here once your lecturers publish them."}
+                : "Modules for your enrolled course will appear here once your lecturers publish them."}
             </p>
             {(debouncedQuery.trim() || filter !== "all") && (
               <button
@@ -389,7 +537,7 @@ export default function CourseView() {
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {filteredCourses.map((course) => (
-              <CourseCard key={course._id} course={course} />
+              <ModuleCard key={course._id} course={course} />
             ))}
           </div>
         )}

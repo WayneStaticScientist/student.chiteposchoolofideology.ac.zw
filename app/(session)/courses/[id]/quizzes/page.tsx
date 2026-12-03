@@ -46,6 +46,8 @@ export default function CourseQuizzesPage() {
   const { id: courseId } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [topics, setTopics] = useState<CourseTopic[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -54,6 +56,8 @@ export default function CourseQuizzesPage() {
         const data = await fetchCourseBundle(courseId);
         setCourse(data.course);
         setTopics(data.topics);
+        setLocked(data.locked);
+        setLockReason(data.lockReason);
       } catch (error) {
         console.error(error);
         toast.error("Failed to load quizzes");
@@ -103,6 +107,8 @@ export default function CourseQuizzesPage() {
     <CourseSectionShell
       course={course}
       title="Quizzes & assessments"
+      locked={locked}
+      lockReason={lockReason}
       description="Complete topic quizzes to track your progress and grades."
     >
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -16,6 +16,8 @@ export default function CourseLiveSessionsPage() {
   const { id: courseId } = useParams<{ id: string }>();
   const [course, setCourse] = useState<CourseSummary | null>(null);
   const [schedules, setSchedules] = useState<CourseLiveSchedule[]>([]);
+  const [locked, setLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,6 +28,8 @@ export default function CourseLiveSessionsPage() {
           api.get(`/live/course/${courseId}`),
         ]);
         setCourse(courseRes.data.course);
+        setLocked(Boolean(courseRes.data.moduleStatus?.isLocked));
+        setLockReason(courseRes.data.moduleStatus?.lockReason ?? null);
         setSchedules(schedulesRes.data.schedules || []);
       } catch (error) {
         console.error(error);
@@ -58,6 +62,8 @@ export default function CourseLiveSessionsPage() {
       <CourseSectionShell
         course={course}
         title="Live sessions"
+        locked={locked}
+        lockReason={lockReason}
         description="Browse live, upcoming, and past lectures. Use the filters below to switch views."
       >
         <CourseLiveSchedules
