@@ -65,10 +65,11 @@ interface ChatMessageItem {
   createdAt: string;
 }
 
-interface LecturerContact {
+interface StaffContact {
   _id: string;
   name: string;
   email: string;
+  role?: "lecturer" | "admin";
 }
 
 function formatDayLabel(iso: string) {
@@ -131,8 +132,9 @@ function StudentMessagesContent() {
   const [sending, setSending] = useState(false);
 
   const [showNewModal, setShowNewModal] = useState(false);
-  const [lecturers, setLecturers] = useState<LecturerContact[]>([]);
-  const [selectedLecturerId, setSelectedLecturerId] = useState("");
+  const [lecturers, setLecturers] = useState<StaffContact[]>([]);
+  const [admins, setAdmins] = useState<StaffContact[]>([]);
+  const [selectedRecipientId, setSelectedRecipientId] = useState("");
   const [creatingRoom, setCreatingRoom] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -194,10 +196,13 @@ function StudentMessagesContent() {
     setShowNewModal(true);
     try {
       const res = await getChatContacts();
-      const list: LecturerContact[] = res.lecturers ?? [];
-      setLecturers(list);
-      if (list.length > 0 && !selectedLecturerId) {
-        setSelectedLecturerId(list[0]._id);
+      const lecturerList: StaffContact[] = res.lecturers ?? [];
+      const adminList: StaffContact[] = res.admins ?? [];
+      setLecturers(lecturerList);
+      setAdmins(adminList);
+      const firstId = lecturerList[0]?._id ?? adminList[0]?._id ?? "";
+      if (firstId && !selectedRecipientId) {
+        setSelectedRecipientId(firstId);
       }
     } catch {
       /* ignore */
@@ -206,12 +211,12 @@ function StudentMessagesContent() {
 
   const handleStartDirectChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedLecturerId) return;
+    if (!selectedRecipientId) return;
     setCreatingRoom(true);
     try {
       const res = await createChatRoom({
         type: "direct",
-        participantIds: [selectedLecturerId],
+        participantIds: [selectedRecipientId],
       });
       setShowNewModal(false);
       await loadRooms();
@@ -813,7 +818,7 @@ function StudentMessagesContent() {
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">
-                Message a Lecturer
+                Message Lecturer or Administration
               </h3>
               <button
                 type="button"
@@ -827,18 +832,31 @@ function StudentMessagesContent() {
             <form onSubmit={handleStartDirectChat} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-bold uppercase text-slate-600">
-                  Select Lecturer
+                  Select Recipient
                 </label>
                 <select
-                  value={selectedLecturerId}
-                  onChange={(e) => setSelectedLecturerId(e.target.value)}
+                  value={selectedRecipientId}
+                  onChange={(e) => setSelectedRecipientId(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                 >
-                  {lecturers.map((l) => (
-                    <option key={l._id} value={l._id}>
-                      {l.name} ({l.email})
-                    </option>
-                  ))}
+                  {admins.length > 0 && (
+                    <optgroup label="Administration">
+                      {admins.map((a) => (
+                        <option key={a._id} value={a._id}>
+                          {a.name} — Admin ({a.email})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {lecturers.length > 0 && (
+                    <optgroup label="Lecturers">
+                      {lecturers.map((l) => (
+                        <option key={l._id} value={l._id}>
+                          {l.name} ({l.email})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </div>
               <div className="flex justify-end gap-2">
@@ -851,7 +869,7 @@ function StudentMessagesContent() {
                 </button>
                 <button
                   type="submit"
-                  disabled={creatingRoom || !selectedLecturerId}
+                  disabled={creatingRoom || !selectedRecipientId}
                   className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
                 >
                   {creatingRoom ? "Opening..." : "Open Chat"}
