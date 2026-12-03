@@ -39,6 +39,7 @@ export const EnrollmentForm = () => {
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [submitError, setSubmitError] = useState("");
   const [docFiles, setDocFiles] = useState<Record<string, File[]>>({});
+  const [previewImage, setPreviewImage] = useState<{ url: string; name: string } | null>(null);
   const {
     control,
     handleSubmit,
@@ -154,11 +155,12 @@ export const EnrollmentForm = () => {
     [errors.countryOfResidence],
   );
 
-  const handleAddFiles = (reqKey: string, maxFiles: number, picked: FileList | null) => {
-    if (!picked || picked.length === 0) return;
+  const handleAddFiles = (reqKey: string, maxFiles: number, pickedFiles: File[]) => {
+    if (pickedFiles.length === 0) return;
+    setSubmitError("");
     setDocFiles((prev) => {
       const existing = prev[reqKey] ?? [];
-      const next = [...existing, ...Array.from(picked)].slice(0, maxFiles);
+      const next = [...existing, ...pickedFiles].slice(0, maxFiles);
       return { ...prev, [reqKey]: next };
     });
   };
@@ -181,8 +183,10 @@ export const EnrollmentForm = () => {
     }
 
     const requirements = selectedCourse?.requiredDocuments ?? [];
-    for (const req of requirements) {
-      if (req.required && (docFiles[req.key]?.length ?? 0) === 0) {
+    for (let i = 0; i < requirements.length; i++) {
+      const req = requirements[i];
+      const slotKey = req.key || req.label || String(i);
+      if (req.required && (docFiles[slotKey]?.length ?? 0) === 0) {
         setSubmitError(`Please upload ${req.label}.`);
         return;
       }
@@ -203,10 +207,12 @@ export const EnrollmentForm = () => {
         if (data.courseId) {
           fd.append("courseId", data.courseId);
         }
-        for (const req of requirements) {
-          const files = docFiles[req.key] ?? [];
+        for (let i = 0; i < requirements.length; i++) {
+          const req = requirements[i];
+          const slotKey = req.key || req.label || String(i);
+          const files = docFiles[slotKey] ?? [];
           for (const file of files) {
-            fd.append(`doc:${req.key}`, file);
+            fd.append(`doc:${req.key || slotKey}`, file);
           }
         }
         await submitEnrollment(fd);
@@ -288,13 +294,6 @@ export const EnrollmentForm = () => {
                   </div>
                 </div>
               )}
-            </div>
-          )}
-
-          {submitError && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-              <AlertCircle size={18} className="mt-0.5 shrink-0" />
-              <span>{submitError}</span>
             </div>
           )}
 
@@ -512,12 +511,13 @@ export const EnrollmentForm = () => {
                   <span className="text-xs text-gray-500">PDF or image files</span>
                 </div>
                 <div className="space-y-3">
-                  {selectedCourse.requiredDocuments.map((req) => {
-                    const files = docFiles[req.key] ?? [];
+                  {selectedCourse.requiredDocuments.map((req, reqIdx) => {
+                    const slotKey = req.key || req.label || String(reqIdx);
+                    const files = docFiles[slotKey] ?? [];
                     const canAddMore = files.length < req.maxFiles;
                     return (
                       <div
-                        key={req.key}
+                        key={slotKey}
                         className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -542,28 +542,16 @@ export const EnrollmentForm = () => {
                         </div>
 
                         {files.length > 0 && (
-                          <ul className="space-y-1.5">
+                          <ul className="space-y-2">
                             {files.map((file, idx) => (
-                              <li
-                                key={`${file.name}-${idx}`}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs"
-                              >
-                                <span className="flex min-w-0 items-center gap-2 text-gray-700">
-                                  <FileText size={14} className="shrink-0 text-primary" />
-                                  <span className="truncate font-medium">{file.name}</span>
-                                  <span className="shrink-0 text-gray-400">
-                                    ({Math.max(1, Math.round(file.size / 1024))} KB)
-                                  </span>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveFile(req.key, idx)}
-                                  className="rounded p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
-                                  aria-label={`Remove ${file.name}`}
-                                >
-                                  <X size={14} />
-                                </button>
-                              </li>
+                              <UploadedFilePreviewItem
+                                key={`${slotKey}-${file.name}-${file.size}-${idx}`}
+                                file={file}
+                                onPreview={(url) =>
+                                  setPreviewImage({ url, name: file.name })
+                                }
+                                onRemove={() => handleRemoveFile(slotKey, idx)}
+                              />
                             ))}
                           </ul>
                         )}
@@ -582,8 +570,11 @@ export const EnrollmentForm = () => {
                               multiple={req.maxFiles > 1}
                               className="sr-only"
                               onChange={(e) => {
-                                handleAddFiles(req.key, req.maxFiles, e.target.files);
+                                const pickedFiles = e.target.files
+                                  ? Array.from(e.target.files)
+                                  : [];
                                 e.target.value = "";
+                                handleAddFiles(slotKey, req.maxFiles, pickedFiles);
                               }}
                             />
                           </label>
@@ -594,6 +585,13 @@ export const EnrollmentForm = () => {
                 </div>
               </div>
             )}
+
+          {submitError && (
+            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
 
           <button
             className="mt-4 py-3 px-6 rounded-xl font-bold text-white bg-primary shadow-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
@@ -627,6 +625,111 @@ export const EnrollmentForm = () => {
           </div>
         </div>
       )}
+
+      {previewImage && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            role="presentation"
+            onClick={() => setPreviewImage(null)}
+          />
+          <div
+            aria-modal="true"
+            className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            role="dialog"
+          >
+            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
+              <p className="truncate text-sm font-semibold text-gray-800">
+                {previewImage.name}
+              </p>
+              <button
+                aria-label="Close image preview"
+                className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                type="button"
+                onClick={() => setPreviewImage(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-gray-100 p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                alt={previewImage.name}
+                className="max-h-[75vh] max-w-full rounded-lg object-contain shadow"
+                src={previewImage.url}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
+
+function UploadedFilePreviewItem({
+  file,
+  onPreview,
+  onRemove,
+}: {
+  file: File;
+  onPreview: (url: string) => void;
+  onRemove: () => void;
+}) {
+  const isImage =
+    file.type.startsWith("image/") ||
+    /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name);
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isImage) {
+      setObjectUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setObjectUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [file, isImage]);
+
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {isImage && objectUrl ? (
+          <button
+            type="button"
+            onClick={() => onPreview(objectUrl)}
+            className="shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-white transition hover:opacity-90"
+            title="Click to enlarge image"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt={file.name}
+              className="h-12 w-12 object-cover"
+              src={objectUrl}
+            />
+          </button>
+        ) : (
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-primary">
+            <FileText size={18} />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-gray-800">{file.name}</p>
+          <p className="text-[11px] text-gray-400">
+            {Math.max(1, Math.round(file.size / 1024))} KB
+            {isImage ? " · Click thumbnail to preview" : ""}
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+        aria-label={`Remove ${file.name}`}
+      >
+        <X size={15} />
+      </button>
+    </li>
+  );
+}
