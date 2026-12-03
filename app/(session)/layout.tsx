@@ -63,14 +63,14 @@ export default function RootLayout({
       )}
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {!isImmersive && (
-          <>
+          <div className="print:hidden">
             <AppBar
               isSidebarExpanded={isSidebarExpanded}
               onToggleSidebar={() => handleSetSidebarExpanded(!isSidebarExpanded)}
               setIsMobileSidebarOpen={setIsMobileSidebarOpen}
             />
             <PushPermissionBanner />
-          </>
+          </div>
         )}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {children}

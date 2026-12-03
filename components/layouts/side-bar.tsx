@@ -1,5 +1,6 @@
 "use client";
 import {
+  Award,
   Bell,
   BookOpen,
   Calendar,
@@ -126,6 +127,7 @@ export default function SideBar({
     { icon: Home, label: "Dashboard", path: "/" },
     { icon: BookOpen, label: "Modules", path: "/courses" },
     { icon: GraduationCap, label: "Grades", path: "/grades" },
+    { icon: Award, label: "Certificates", path: "/certificates" },
     { icon: Calendar, label: "Schedules", path: "/schedules" },
     { icon: FileText, label: "Bursary", path: "/bursary" },
     { icon: MessageSquare, label: "Messages", path: "/messages" },
@@ -151,7 +153,7 @@ export default function SideBar({
   return (
     <aside
       className={`
-        fixed left-0 top-0 z-50 flex h-full flex-col
+        fixed left-0 top-0 z-50 flex h-full flex-col print:hidden
         border-r border-emerald-800/40
         bg-gradient-to-b from-emerald-950 via-[#022c22] to-emerald-950
         text-emerald-50 shadow-2xl shadow-emerald-950/50

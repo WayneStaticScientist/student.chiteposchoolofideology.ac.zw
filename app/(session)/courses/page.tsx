@@ -17,11 +17,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { StudentCertificateModal } from "@/components/certificates/StudentCertificateModal";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
+  getMyCertificates,
   getStudentCourses,
   type EnrolledCourseSummary,
   type PendingQuiz,
+  type StudentCertificate,
   type StudentCourse,
 } from "@/services/api";
 
@@ -248,6 +251,8 @@ export default function CourseView() {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [courses, setCourses] = useState<StudentCourse[]>([]);
   const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourseSummary[]>([]);
+  const [certificates, setCertificates] = useState<StudentCertificate[]>([]);
+  const [activeCert, setActiveCert] = useState<StudentCertificate | null>(null);
   const [pendingQuiz, setPendingQuiz] = useState<PendingQuiz | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -255,9 +260,13 @@ export default function CourseView() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const data = await getStudentCourses();
+        const [data, certsRes] = await Promise.all([
+          getStudentCourses(),
+          getMyCertificates().catch(() => ({ data: [] })),
+        ]);
         setCourses(data.courses || []);
         setEnrolledCourses(data.enrolledCourses || []);
+        setCertificates(certsRes.data ?? []);
         setPendingQuiz(data.pendingQuiz ?? null);
       } catch (err) {
         console.error("Failed to fetch courses", err);
@@ -317,6 +326,7 @@ export default function CourseView() {
 
   return (
     <div className="h-full flex-1 overflow-y-auto bg-slate-50 pb-16">
+      <div className="print:hidden">
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-6 py-8 lg:px-10">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -385,10 +395,30 @@ export default function CourseView() {
                       )}
                     </div>
                     {ec.certificate && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-800">
-                        <Award size={13} />
-                        Certified ({ec.certificate.certificateId})
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                          <Award size={13} />
+                          Certified ({ec.certificate.certificateId})
+                        </span>
+                        {(() => {
+                          const matchedCert =
+                            certificates.find(
+                              (c) =>
+                                c.certificateId === ec.certificate?.certificateId ||
+                                c.courseId === ec._id,
+                            ) ?? null;
+                          if (!matchedCert) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setActiveCert(matchedCert)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-primary/90"
+                            >
+                              View certificate
+                            </button>
+                          );
+                        })()}
+                      </div>
                     )}
                   </div>
                   <div className="mt-4">
@@ -542,6 +572,12 @@ export default function CourseView() {
           </div>
         )}
       </div>
+      </div>
+
+      <StudentCertificateModal
+        certificate={activeCert}
+        onClose={() => setActiveCert(null)}
+      />
     </div>
   );
 }

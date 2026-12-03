@@ -188,7 +188,34 @@ export type EnrolledCourseSummary = {
   moduleCount: number;
   completedModules: number;
   progress: number;
-  certificate?: { certificateId: string; issueDate: string } | null;
+  certificate?: {
+    certificateId: string;
+    courseName?: string;
+    certificateType?: string;
+    heldAt?: string;
+    issueDate: string;
+  } | null;
+};
+
+export type StudentCertificate = {
+  _id: string;
+  certificateId: string;
+  enrollmentId: string;
+  studentName: string;
+  nationalId: string;
+  courseId: string | null;
+  courseCode: string;
+  courseTitle: string;
+  courseName: string;
+  certificateType: string;
+  heldAt: string;
+  issueDate: string;
+  performanceSummary: string;
+};
+
+export const getMyCertificates = async () => {
+  const response = await api.get<{ data: StudentCertificate[] }>("/certificates/my");
+  return response.data;
 };
 
 export type PendingQuiz = {
