@@ -35,12 +35,16 @@ export const LoginForm = () => {
     try {
       await loginUser(data);
       window.location.href = "/";
-    } catch (error: any) {
-      console.error(error);
+    } catch (error: unknown) {
+      const axiosErr = error as {
+        response?: { status?: number; data?: { error?: string; message?: string } };
+      };
       const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        "Login failed. Please check your credentials.";
+        axiosErr.response?.data?.error ||
+        axiosErr.response?.data?.message ||
+        (axiosErr.response?.status === 401
+          ? "Invalid email or password."
+          : "Login failed. Please check your credentials and try again.");
 
       setLoginError(errorMessage);
     }

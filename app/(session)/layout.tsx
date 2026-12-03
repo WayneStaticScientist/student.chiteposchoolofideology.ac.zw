@@ -1,10 +1,11 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import AppBar from "@/components/layouts/app-bar";
 import SideBar from "@/components/layouts/side-bar";
 import PushPermissionBanner from "@/components/notifications/PushPermissionBanner";
+import { getAuthMe } from "@/services/api";
 
 export default function RootLayout({
   children,
@@ -13,6 +14,30 @@ export default function RootLayout({
 }) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    const verify = async () => {
+      try {
+        await getAuthMe();
+        if (active) setCheckingAuth(false);
+      } catch {
+        if (typeof document !== "undefined") {
+          document.cookie =
+            "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+          document.cookie =
+            "refreshToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        }
+        router.replace("/login");
+      }
+    };
+    void verify();
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   useEffect(() => {
     try {
@@ -35,6 +60,14 @@ export default function RootLayout({
   const isQuizAttempt = /\/courses\/[^/]+\/quiz\/[^/]+$/.test(pathname ?? "");
   const isLiveRoom = /\/courses\/[^/]+\/live\/[^/]+$/.test(pathname ?? "");
   const isImmersive = isQuizAttempt || isLiveRoom;
+
+  if (checkingAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen w-full bg-slate-50 overflow-hidden font-sans text-slate-800">

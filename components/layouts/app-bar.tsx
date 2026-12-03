@@ -36,8 +36,8 @@ export default function AppBar({
     fetchUser();
   }, []);
 
-  const displayName = user ? `${user.firstName}` : "Student";
-  const fullName = user ? `${user.firstName} ${user.lastName}` : "";
+  const displayName = user?.firstName?.trim() || "";
+  const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : "";
 
   return (
     <header className="z-20 flex h-20 flex-shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm lg:px-10">
@@ -62,7 +62,7 @@ export default function AppBar({
           </button>
         )}
         <h1 className="hidden text-lg font-bold text-slate-800 sm:block md:text-xl">
-          Welcome back, {displayName}
+          {displayName ? `Welcome back, ${displayName}` : "Welcome back"}
         </h1>
       </div>
 

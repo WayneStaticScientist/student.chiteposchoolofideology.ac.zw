@@ -15,21 +15,23 @@ api.interceptors.response.use(
 
     if (
       error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes("/auth/login")
+      !originalRequest?._retry &&
+      !originalRequest?.url?.includes("/auth/login") &&
+      !originalRequest?.url?.includes("/auth/refresh")
     ) {
       originalRequest._retry = true;
       try {
-        await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
+        const base =
+          process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "/api/v1";
+        await axios.post(`${base}/auth/refresh`, {}, { withCredentials: true });
 
         return api(originalRequest);
       } catch (err) {
-        // If refresh fails, we could redirect to login or clear state
         if (typeof window !== "undefined") {
+          document.cookie =
+            "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+          document.cookie =
+            "refreshToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
           window.location.href = "/login";
         }
 
