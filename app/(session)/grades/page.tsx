@@ -202,7 +202,7 @@ export default function GradesView() {
             Grades & assessments
           </h1>
           <p className="mt-2 max-w-2xl text-slate-500">
-            Completed quiz results across your courses. Final examinations and
+            Completed quiz results across your modules. Final examinations and
             continuous assessment will appear here when published.
           </p>
         </div>
@@ -287,7 +287,7 @@ export default function GradesView() {
               />
               <input
                 type="search"
-                placeholder="Search course or assessment..."
+                placeholder="Search module or assessment..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-2 focus:ring-primary/10"
@@ -307,7 +307,7 @@ export default function GradesView() {
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
                 {grades.length === 0
-                  ? "Complete topic quizzes from your courses to build your academic record."
+                  ? "Complete topic quizzes from your modules to build your academic record."
                   : "Try a different search term or clear the filter."}
               </p>
               {grades.length === 0 ? (
@@ -315,7 +315,7 @@ export default function GradesView() {
                   href="/courses"
                   className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary/90"
                 >
-                  Browse courses
+                  Browse modules
                   <ArrowRight size={16} />
                 </Link>
               ) : (

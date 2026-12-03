@@ -112,7 +112,7 @@ export default function StudentCourseAssignmentsPage() {
   if (!course) {
     return (
       <div className="flex flex-1 items-center justify-center text-slate-500">
-        Course not found.
+        Module not found.
       </div>
     );
   }
@@ -131,7 +131,7 @@ export default function StudentCourseAssignmentsPage() {
             <ClipboardList className="mx-auto mb-3 text-slate-300" size={40} />
             <h2 className="text-lg font-bold text-slate-700">No assignments yet</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-              Your lecturer has not posted assignments for this course.
+              Your lecturer has not posted assignments for this module.
             </p>
           </div>
         ) : (

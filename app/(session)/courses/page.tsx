@@ -325,7 +325,7 @@ export default function CourseView() {
                 Learning
               </p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-800">
-                My Courses &amp; Modules
+                My Modules
               </h1>
               <p className="mt-2 max-w-2xl text-slate-500">
                 Complete modules in order. Finish quizzes and required resources

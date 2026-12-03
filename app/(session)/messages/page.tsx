@@ -302,7 +302,7 @@ function StudentMessagesContent() {
                   )}
                 </div>
                 <p className="text-xs text-slate-500">
-                  Course rooms & lecturer Q&A
+                  Module rooms &amp; staff Q&amp;A
                 </p>
               </div>
 
@@ -335,7 +335,7 @@ function StudentMessagesContent() {
                 [
                   { id: "all", label: "All" },
                   { id: "unread", label: "Unread" },
-                  { id: "course", label: "Course" },
+                  { id: "course", label: "Module" },
                   { id: "direct", label: "Direct" },
                 ] as const
               ).map((tab) => (
@@ -460,8 +460,8 @@ function StudentMessagesContent() {
                 Welcome to Class Chats
               </h2>
               <p className="mt-1 max-w-sm text-xs text-slate-500">
-                Select a course discussion room on the left or start a private
-                conversation with any lecturer.
+                Select a module discussion room on the left or start a private
+                conversation with a lecturer or administrator.
               </p>
               <button
                 type="button"
@@ -469,7 +469,7 @@ function StudentMessagesContent() {
                 className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-primary/90"
               >
                 <Plus size={14} />
-                Message a Lecturer
+                Message Lecturer / Admin
               </button>
             </div>
           ) : (
@@ -510,7 +510,7 @@ function StudentMessagesContent() {
                       </h2>
                       <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">
                         {activeRoom.isCourseWide
-                          ? "Course Room"
+                          ? "Module Room"
                           : activeRoom.type === "group"
                             ? "Group"
                             : "Direct"}
@@ -768,7 +768,7 @@ function StudentMessagesContent() {
               {activeRoom.courseId && (
                 <div className="rounded-xl border border-amber-200/70 bg-amber-50/50 p-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                    Course
+                    Module
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900">
                     {activeRoom.courseId.code} — {activeRoom.courseId.title}

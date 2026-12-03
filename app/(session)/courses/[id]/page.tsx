@@ -52,9 +52,9 @@ export default function StudentCourseDetailsPage() {
   if (!course) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-10">
-        <h2 className="text-2xl font-bold text-slate-700">Course not found</h2>
+        <h2 className="text-2xl font-bold text-slate-700">Module not found</h2>
         <Link className="mt-4 font-semibold text-primary hover:underline" href="/courses">
-          Back to courses
+          Back to modules
         </Link>
       </div>
     );

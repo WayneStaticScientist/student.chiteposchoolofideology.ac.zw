@@ -223,7 +223,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-500">
-                  Active courses
+                  Active modules
                 </p>
                 <p className="text-2xl font-bold text-slate-800">
                   {data.stats.activeCourses}
@@ -242,7 +242,7 @@ export default function DashboardPage() {
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
-            { href: "/courses", label: "My courses", icon: BookOpen },
+            { href: "/courses", label: "My modules", icon: BookOpen },
             { href: "/grades", label: "Grades", icon: GraduationCap },
             { href: "/schedules", label: "Schedules", icon: CalendarDays },
           ].map((item) => {
@@ -357,7 +357,7 @@ export default function DashboardPage() {
               href="/courses"
               className="mt-6 flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 text-sm font-bold text-slate-700 transition-colors hover:border-primary/30 hover:text-primary"
             >
-              Browse courses
+              Browse modules
             </Link>
           </div>
         </div>

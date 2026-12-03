@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import AppBar from "@/components/layouts/app-bar";
 import SideBar from "@/components/layouts/side-bar";
@@ -13,6 +13,24 @@ export default function RootLayout({
 }) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("chitepo_student_sidebar_expanded");
+      if (saved === "false") setIsSidebarExpanded(false);
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
+
+  const handleSetSidebarExpanded = (next: boolean) => {
+    setIsSidebarExpanded(next);
+    try {
+      window.localStorage.setItem("chitepo_student_sidebar_expanded", String(next));
+    } catch {
+      /* ignore storage errors */
+    }
+  };
   const pathname = usePathname();
   const isQuizAttempt = /\/courses\/[^/]+\/quiz\/[^/]+$/.test(pathname ?? "");
   const isLiveRoom = /\/courses\/[^/]+\/live\/[^/]+$/.test(pathname ?? "");
@@ -40,13 +58,17 @@ export default function RootLayout({
           isMobileSidebarOpen={isMobileSidebarOpen}
           isSidebarExpanded={isSidebarExpanded}
           setIsMobileSidebarOpen={setIsMobileSidebarOpen}
-          setIsSidebarExpanded={setIsSidebarExpanded}
+          setIsSidebarExpanded={handleSetSidebarExpanded}
         />
       )}
       <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {!isImmersive && (
           <>
-            <AppBar setIsMobileSidebarOpen={setIsMobileSidebarOpen} />
+            <AppBar
+              isSidebarExpanded={isSidebarExpanded}
+              onToggleSidebar={() => handleSetSidebarExpanded(!isSidebarExpanded)}
+              setIsMobileSidebarOpen={setIsMobileSidebarOpen}
+            />
             <PushPermissionBanner />
           </>
         )}

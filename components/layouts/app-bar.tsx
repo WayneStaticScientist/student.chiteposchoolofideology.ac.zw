@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Menu, User } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, User } from "lucide-react";
 
 import CourseToolbarSearch from "@/components/layouts/course-toolbar-search";
 import NotificationBell from "@/components/notifications/NotificationBell";
@@ -14,8 +14,12 @@ interface UserInfo {
 
 export default function AppBar({
   setIsMobileSidebarOpen,
+  isSidebarExpanded = true,
+  onToggleSidebar,
 }: {
   setIsMobileSidebarOpen: (state: boolean) => void;
+  isSidebarExpanded?: boolean;
+  onToggleSidebar?: () => void;
 }) {
   const [user, setUser] = useState<UserInfo | null>(null);
 
@@ -42,9 +46,21 @@ export default function AppBar({
           type="button"
           className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 lg:hidden"
           onClick={() => setIsMobileSidebarOpen(true)}
+          aria-label="Open menu"
         >
           <Menu size={24} />
         </button>
+        {onToggleSidebar && (
+          <button
+            type="button"
+            className="hidden rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 lg:inline-flex"
+            onClick={onToggleSidebar}
+            aria-label={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            title={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+          >
+            {isSidebarExpanded ? <PanelLeftClose size={22} /> : <PanelLeftOpen size={22} />}
+          </button>
+        )}
         <h1 className="hidden text-lg font-bold text-slate-800 sm:block md:text-xl">
           Welcome back, {displayName}
         </h1>

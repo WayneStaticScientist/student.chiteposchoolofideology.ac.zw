@@ -36,7 +36,7 @@ export default function CourseTopicsOverview({
   if (topics.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-        <p className="text-slate-500">No topics published for this course yet.</p>
+        <p className="text-slate-500">No topics published for this module yet.</p>
       </div>
     );
   }

@@ -62,7 +62,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
         <Link
           className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
           href={`/courses/${courseId}`}
-          title="Back to Course"
+          title="Back to Module"
         >
           <ArrowLeft size={20} />
         </Link>

@@ -70,7 +70,7 @@ export default function StudentLiveRoom() {
           className="px-6 py-2.5 bg-zinc-800 hover:bg-zinc-700 rounded-xl font-semibold text-sm transition-colors border border-zinc-700"
           href={`/courses/${courseId}`}
         >
-          Return to Course
+          Return to Module
         </Link>
       </div>
     );

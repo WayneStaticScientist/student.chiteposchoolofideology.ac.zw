@@ -58,7 +58,7 @@ export default function StudentCourseAnnouncementsPage() {
   if (!course) {
     return (
       <div className="flex flex-1 items-center justify-center text-slate-500">
-        Course not found.
+        Module not found.
       </div>
     );
   }

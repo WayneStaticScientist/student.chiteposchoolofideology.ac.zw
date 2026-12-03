@@ -102,7 +102,7 @@ export default function CourseSectionShell({
             className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-primary"
           >
             <ArrowLeft size={16} />
-            Back to courses
+            Back to modules
           </Link>
 
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -131,7 +131,7 @@ export default function CourseSectionShell({
           </div>
 
           <nav
-            aria-label="Course sections"
+            aria-label="Module sections"
             className="-mx-1 mt-5 flex gap-2 overflow-x-auto border-t border-slate-100 px-1 pt-4 pb-1 [scrollbar-width:thin]"
           >
             {tabs.map((tab) => {

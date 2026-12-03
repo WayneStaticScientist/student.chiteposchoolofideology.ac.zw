@@ -112,10 +112,10 @@ export default function CourseToolbarSearch() {
         aria-autocomplete="list"
         aria-controls="course-search-suggestions"
         aria-expanded={showPanel}
-        aria-label="Search courses"
+        aria-label="Search modules"
         autoComplete="off"
         className="w-72 rounded-full border-none bg-slate-100 py-2 pl-10 pr-4 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 lg:w-80"
-        placeholder="Search courses..."
+        placeholder="Search modules..."
         role="combobox"
         type="search"
         value={query}
@@ -140,11 +140,11 @@ export default function CourseToolbarSearch() {
           {loadingCourses && !coursesLoaded ? (
             <div className="flex items-center gap-2 px-4 py-3 text-sm text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              Loading courses…
+              Loading modules…
             </div>
           ) : suggestions.length === 0 ? (
             <p className="px-4 py-3 text-sm text-slate-500">
-              No courses match &ldquo;{query.trim()}&rdquo;
+              No modules match &ldquo;{query.trim()}&rdquo;
             </p>
           ) : (
             <ul className="max-h-80 overflow-y-auto py-1">

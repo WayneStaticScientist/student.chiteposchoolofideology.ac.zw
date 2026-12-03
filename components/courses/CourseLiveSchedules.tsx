@@ -203,7 +203,7 @@ export default function CourseLiveSchedules({
         <Radio className="mx-auto mb-3 h-10 w-10 text-slate-300" />
         <h2 className="text-lg font-bold text-slate-700">No live sessions</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Scheduled lectures for this course will appear here.
+          Scheduled lectures for this module will appear here.
         </p>
       </section>
     );

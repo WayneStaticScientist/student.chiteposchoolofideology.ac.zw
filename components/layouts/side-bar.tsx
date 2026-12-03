@@ -124,7 +124,7 @@ export default function SideBar({
 
   const navItems: NavItem[] = [
     { icon: Home, label: "Dashboard", path: "/" },
-    { icon: BookOpen, label: "Courses", path: "/courses" },
+    { icon: BookOpen, label: "Modules", path: "/courses" },
     { icon: GraduationCap, label: "Grades", path: "/grades" },
     { icon: Calendar, label: "Schedules", path: "/schedules" },
     { icon: FileText, label: "Bursary", path: "/bursary" },
@@ -194,6 +194,15 @@ export default function SideBar({
           aria-label="Close menu"
         >
           <X size={22} />
+        </button>
+        <button
+          type="button"
+          className="hidden rounded-lg p-1.5 text-emerald-300 transition-colors hover:bg-emerald-900/60 hover:text-white lg:inline-flex"
+          onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
+          aria-label={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+          title={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+        >
+          {isSidebarExpanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
         </button>
       </div>
 
